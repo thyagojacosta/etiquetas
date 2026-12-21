@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de Etiquetas Escolares</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --green: #059669;
+      --green-hover: #047857;
+      --ring: rgba(37, 99, 235, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 368px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow: hidden;
+    }
+
+    .sidebar-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sidebar-body {
+      padding: 16px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    h1 { font-size: 1.12rem; margin: 0; letter-spacing: -0.01em; }
+    .subtitle { font-size: 0.8rem; color: var(--muted); margin: 3px 0 0; }
+
+    .badge-a4 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section:last-of-type { border-bottom: none; padding-bottom: 0; }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 0.79rem; font-weight: 600; color: #334155; }
+
+    input, select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.88rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--ring);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .row-2.hidden { display: none; }
+
+    .checks {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.81rem;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .check-item input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
+
+    .actions { display: flex; flex-direction: column; gap: 8px; }
+    .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    button { cursor: pointer; font-weight: 600; border: none; }
+    .btn-primary { background: var(--primary); color: #fff; padding: 10px 12px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-export { background: var(--green); color: #fff; padding: 9px 10px; font-size: 0.84rem; }
+    .btn-export:hover { background: var(--green-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: #334155;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    .preview-area {
+      padding: 24px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .preview-toolbar {
+      font-size: 0.83rem;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .pages-container { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      background: #fff;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.09);
+      position: relative;
+      overflow: hidden;
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .sheet:last-child { break-after: auto; page-break-after: auto; }
+
+    .reg-svg {
+      position: absolute;
+      inset: 0;
+      width: 210mm;
+      height: 297mm;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .sheet-footer {
+      position: absolute;
+      bottom: 3mm;
+      right: 18mm;
+      font-size: 2.5mm;
+      color: #94a3b8;
+    }
+
+    .label-item {
+      position: absolute;
+      width: var(--label-w, 80mm);
+      height: var(--label-h, 40mm);
+      border-radius: var(--label-r, 3mm);
+      overflow: visible;
+      background: transparent;
+    }
+
+    .label-artwork {
+      position: absolute;
+      inset: calc(-1 * var(--bleed, 2mm));
+      border-radius: calc(var(--label-r, 3mm) + var(--bleed, 2mm));
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--accent-soft, #eff6ff) 0%, #ffffff 68%);
+      z-index: 1;
+    }
+
+    .label-bg-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .label-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding: calc(var(--bleed, 2mm) + 2mm);
+      gap: 2.5mm;
+    }
+
+    .cut-guide .label-item::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 0.35mm dashed #ef4444;
+      border-radius: var(--label-r, 3mm);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .label-badge {
+      width: calc(var(--label-h, 40mm) * 0.5);
+      height: calc(var(--label-h, 40mm) * 0.5);
+      max-width: 14mm;
+      max-height: 14mm;
+      min-width: 7mm;
+      min-height: 7mm;
+      border-radius: 2.5mm;
+      background: var(--accent, #2563eb);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--label-h, 40mm) * 0.25);
+      flex-shrink: 0;
+    }
+
+    .label-content-wrap {
+      position: absolute;
+      inset: 0;
+      padding: 2mm 2.5mm;
+      display: flex;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .label-item:not(.has-photo) .label-content-wrap {
+      align-items: center;
+      padding-left: calc(var(--label-h, 40mm) * 0.5 + 5.5mm);
+    }
+
+    .label-content { min-width: 0; width: 100%; line-height: 1.15; }
+
+    .label-item.has-photo .label-content {
+      padding: 1.3mm 2.2mm;
+      border-radius: 1.5mm;
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .label-name { font-weight: 800; font-size: calc(var(--label-h, 40mm) * 0.14); color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .label-meta { font-size: calc(var(--label-h, 40mm) * 0.095); color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.4mm; }
+    .label-sub { font-size: calc(var(--label-h, 40mm) * 0.09); font-weight: 700; color: var(--accent, #2563eb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.4mm; }
+
+    .error-banner {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; overflow: visible; border-right: none; border-bottom: 1px solid var(--border); }
+      .sheet { transform: scale(0.45); transform-origin: top center; margin-bottom: -160mm; }
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      html, body { width: 210mm; height: 297mm; margin: 0; padding: 0; background: #fff; }
+      .sidebar, .preview-toolbar { display: none !important; }
+      .preview-area { padding: 0; gap: 0; overflow: visible; display: block; }
+      .pages-container { gap: 0; display: block; }
+      .sheet {
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        transform: none !important;
+        margin: 0 !important;
+        left: 0;
+        top: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div>
+          <h1>Gerador de Etiquetas</h1>
+          <p class="subtitle">Sangria da arte e corte em A4.</p>
+        </div>
+        <span class="badge-a4">A4 • mm</span>
+      </div>
+
+      <div class="sidebar-body">
+        <div class="error-banner" id="errorBanner"></div>
+
+        <div class="section">
+          <p class="section-title">Dados da etiqueta</p>
+          <div class="field">
+            <label for="studentName">Nome do aluno</label>
+            <input id="studentName" type="text" value="Aluno Exemplo" />
+          </div>
+          <div class="field">
+            <label for="schoolName">Escola</label>
+            <input id="schoolName" type="text" value="Escola Municipal" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="grade">Série / Turma</label>
+              <input id="grade" type="text" value="3º Ano B" />
+            </div>
+            <div class="field">
+              <label for="subject">Disciplina / Obs.</label>
+              <input id="subject" type="text" value="Material Escolar" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">Tamanho e corte</p>
+          <div class="row-2">
+            <div class="field">
+              <label for="qty">Quantidade</label>
+              <input id="qty" type="number" min="1" max="500" value="10" />
+            </div>
+            <div class="field">
+              <label for="preset">Tamanho (mm)</label>
+              <select id="preset">
+                <option value="80x40" selected>Caderno (80×40)</option>
+                <option value="54x28">Média (54×28)</option>
+                <option value="54x18">Estojo (54×18)</option>
+                <option value="40x12">Lápis (40×12)</option>
+                <option value="custom">Personalizado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2 hidden" id="customSizeRow">
+            <div class="field">
+              <label for="customWidth">Largura (mm)</label>
+              <input id="customWidth" type="number" min="10" max="166" step="0.5" value="80" />
+            </div>
+            <div class="field">
+              <label for="customHeight">Altura (mm)</label>
+              <input id="customHeight" type="number" min="8" max="247" step="0.5" value="40" />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label for="cornerRadius">Raio canto (mm)</label>
+              <input id="cornerRadius" type="number" min="0" max="10" step="0.5" value="3" />
+            </div>
+            <div class="field">
+              <label for="bleedMargin">Sangria arte (mm)</label>
+              <input id="bleedMargin" type="number" min="0" max="5" step="0.5" value="2" />
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">Estilo e arte</p>
+          <div class="row-2">
+            <div class="field">
+              <label for="theme">Tema / Cor</label>
+              <select id="theme">
+                <option value="#2563eb|#eff6ff|📘" selected>Azul Escolar</option>
+                <option value="#db2777|#fdf2f8|🌸">Rosa</option>
+                <option value="#059669|#ecfdf5|🌿">Verde</option>
+                <option value="#d97706|#fffbeb|⭐">Amarelo</option>
+                <option value="#7c3aed|#f5f3ff|🚀">Espaço / Roxo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="iconOverride">Ícone (sem foto)</label>
+              <input id="iconOverride" type="text" maxlength="4" placeholder="Ex.: ⚽" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="photoInput">Foto / Arte (com sangria)</label>
+            <input id="photoInput" type="file" accept="image/*" />
+          </div>
+
+          <div class="checks">
+            <label class="check-item">
+              <input type="checkbox" id="showRegMarks" checked />
+              <span>Marcas de registro (4 círculos + seta)</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="showCutGuide" checked />
+              <span>Linha de corte exata na prévia</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="showTextOnPhoto" checked />
+              <span>Mostrar texto sobre a foto/arte</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section">
+          <p class="section-title">Exportação</p>
+          <div class="actions">
+            <button class="btn-primary" id="printBtn" type="button">Imprimir / Salvar PDF (A4)</button>
+            <div class="export-row">
+              <button class="btn-export" id="exportSvgBtn" type="button">Baixar SVG</button>
+              <button class="btn-export" id="exportDxfBtn" type="button">Baixar DXF</button>
+            </div>
+            <button class="btn-secondary" id="clearPhotoBtn" type="button">Remover foto / limpar cache</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="preview-area">
+      <div class="preview-toolbar" id="statusBar">Carregando prévia...</div>
+      <div class="pages-container" id="pagesContainer"></div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'etiquetas_escolares_v9';
+      const PAGE_W = 210, PAGE_H = 297;
+      const SAFE_X = 22, SAFE_Y = 25;
+
+      const REG_CIRCLES = [
+        { cx: 12, cy: 12, r: 2.5 },
+        { cx: 198, cy: 12, r: 2.5 },
+        { cx: 12, cy: 285, r: 2.5 },
+        { cx: 198, cy: 285, r: 2.5 }
+      ];
+      const REG_ARROW_POINTS = [
+        [105, 18], [100, 12], [103.2, 12], [103.2, 6], [106.8, 6], [106.8, 12], [110, 12]
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        errorBanner: $('errorBanner'),
+        studentName: $('studentName'), qty: $('qty'),
+        schoolName: $('schoolName'), grade: $('grade'), subject: $('subject'),
+        preset: $('preset'), customSizeRow: $('customSizeRow'),
+        customWidth: $('customWidth'), customHeight: $('customHeight'),
+        theme: $('theme'),
+        cornerRadius: $('cornerRadius'), bleedMargin: $('bleedMargin'),
+        iconOverride: $('iconOverride'), photoInput: $('photoInput'),
+        showRegMarks: $('showRegMarks'), showCutGuide: $('showCutGuide'),
+        showTextOnPhoto: $('showTextOnPhoto'),
+        printBtn: $('printBtn'), exportSvgBtn: $('exportSvgBtn'), exportDxfBtn: $('exportDxfBtn'),
+        clearPhotoBtn: $('clearPhotoBtn'), pagesContainer: $('pagesContainer'), statusBar: $('statusBar')
+      };
+
+      let photoDataUrl = '';
+
+      function showError(msg) {
+        els.errorBanner.textContent = msg;
+        els.errorBanner.style.display = msg ? 'block' : 'none';
+      }
+
+      window.addEventListener('error', (e) => showError('Erro no script: ' + e.message));
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function syncCustomSizeVisibility() {
+        els.customSizeRow.classList.toggle('hidden', els.preset.value !== 'custom');
+      }
+
+      function getLabelDimensions() {
+        const maxW = PAGE_W - SAFE_X * 2;
+        const maxH = PAGE_H - SAFE_Y * 2;
+
+        if (els.preset.value === 'custom') {
+          return {
+            w: Math.max(10, Math.min(maxW, Number(els.customWidth.value) || 80)),
+            h: Math.max(8, Math.min(maxH, Number(els.customHeight.value) || 40))
+          };
+        }
+
+        const [w, h] = (els.preset.value || '80x40').split('x').map(Number);
+        return {
+          w: Number.isFinite(w) && w > 0 ? w : 80,
+          h: Number.isFinite(h) && h > 0 ? h : 40
+        };
+      }
+
+      function getLayoutMetrics() {
+        const { w, h } = getLabelDimensions();
+        const r = Math.max(0, Math.min(Number(els.cornerRadius.value) || 0, w / 2, h / 2));
+        const bleed = Math.max(0, Math.min(Number(els.bleedMargin.value) || 0, 5));
+
+        const gapBetweenCuts = Math.max(3, bleed * 2 + 1);
+        const stepX = w + gapBetweenCuts;
+        const stepY = h + gapBetweenCuts;
+
+        const usableW = PAGE_W - SAFE_X * 2;
+        const usableH = PAGE_H - SAFE_Y * 2;
+        const cols = Math.max(1, Math.floor((usableW + gapBetweenCuts) / stepX));
+        const rows = Math.max(1, Math.floor((usableH + gapBetweenCuts) / stepY));
+
+        return { w, h, r, bleed, gapBetweenCuts, cols, rows, perPage: cols * rows, stepX, stepY };
+      }
+
+      function getCenteredPositions(pageCount, m) {
+        const count = Math.max(1, Math.min(pageCount, m.perPage));
+        const activeCols = Math.min(count, m.cols);
+        const activeRows = Math.min(m.rows, Math.ceil(count / m.cols));
+
+        const gridH = activeRows * m.h + (activeRows - 1) * m.gapBetweenCuts;
+        const startY = (PAGE_H - gridH) / 2;
+
+        const positions = [];
+        for (let i = 0; i < count; i++) {
+          const col = i % m.cols;
+          const row = Math.floor(i / m.cols);
+          const itemsInThisRow = Math.min(m.cols, count - row * m.cols);
+          const rowW = itemsInThisRow * m.w + (itemsInThisRow - 1) * m.gapBetweenCuts;
+          const rowStartX = (PAGE_W - rowW) / 2;
+          positions.push({
+            x: rowStartX + col * m.stepX,
+            y: startY + row * m.stepY
+          });
+        }
+        return positions;
+      }
+
+      function createRegMarksSvgHtml() {
+        const circles = REG_CIRCLES.map((c) => `<circle cx="${c.cx}" cy="${c.cy}" r="${c.r}" fill="#000000" />`).join('');
+        const pts = REG_ARROW_POINTS.map((p) => p.join(',')).join(' ');
+        return `<svg class="reg-svg" viewBox="0 0 ${PAGE_W} ${PAGE_H}" aria-hidden="true">${circles}<polygon points="${pts}" fill="#000000" /></svg>`;
+      }
+
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportSVG() {
+        const m = getLayoutMetrics();
+        const totalQty = Math.max(1, Math.min(500, Number(els.qty.value) || 1));
+        const totalPages = Math.max(1, Math.ceil(totalQty / m.perPage));
+        const pages = [];
+
+        for (let p = 0; p < totalPages; p++) {
+          const count = Math.min(totalQty - p * m.perPage, m.perPage);
+          const coords = getCenteredPositions(count, m);
+          const rects = coords.map(({ x, y }) =>
+            `    <rect x="${x.toFixed(3)}" y="${y.toFixed(3)}" width="${m.w.toFixed(3)}" height="${m.h.toFixed(3)}" rx="${m.r.toFixed(3)}" ry="${m.r.toFixed(3)}" />`
+          );
+
+          pages.push(`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}mm" height="${PAGE_H}mm" viewBox="0 0 ${PAGE_W} ${PAGE_H}">\n  <g id="CORTE" fill="none" stroke="#ff0000" stroke-width="0.2">\n${rects.join('\n')}\n  </g>\n</svg>`);
+        }
+
+        downloadFile(pages.join('\n<!-- PAGE BREAK -->\n'), `corte_etiquetas_${m.w}x${m.h}mm.svg`, 'image/svg+xml;charset=utf-8');
+      }
+
+      function dxfLine(x1, y1, x2, y2, layer, color) {
+        return ['0','LINE','8',layer,'62',String(color),'10',x1.toFixed(4),'20',y1.toFixed(4),'30','0.0','11',x2.toFixed(4),'21',y2.toFixed(4),'31','0.0'].join('\n');
+      }
+
+      function dxfArc(cx, cy, r, a0, a1, layer, color) {
+        return ['0','ARC','8',layer,'62',String(color),'10',cx.toFixed(4),'20',cy.toFixed(4),'30','0.0','40',r.toFixed(4),'50',a0.toFixed(4),'51',a1.toFixed(4)].join('\n');
+      }
+
+      function exportDXF() {
+        const m = getLayoutMetrics();
+        const totalQty = Math.max(1, Math.min(500, Number(els.qty.value) || 1));
+        const count = Math.min(totalQty, m.perPage);
+        const coords = getCenteredPositions(count, m);
+        const entities = [];
+
+        for (const { x, y } of coords) {
+          const rr = Math.max(0, Math.min(m.r, m.w / 2, m.h / 2));
+          const yBot = PAGE_H - (y + m.h), yTop = PAGE_H - y;
+
+          if (rr === 0) {
+            entities.push(
+              dxfLine(x, yBot, x + m.w, yBot, 'CORTE', 1),
+              dxfLine(x + m.w, yBot, x + m.w, yTop, 'CORTE', 1),
+              dxfLine(x + m.w, yTop, x, yTop, 'CORTE', 1),
+              dxfLine(x, yTop, x, yBot, 'CORTE', 1)
+            );
+          } else {
+            entities.push(
+              dxfLine(x + rr, yBot, x + m.w - rr, yBot, 'CORTE', 1),
+              dxfLine(x + m.w, yBot + rr, x + m.w, yTop - rr, 'CORTE', 1),
+              dxfLine(x + m.w - rr, yTop, x + rr, yTop, 'CORTE', 1),
+              dxfLine(x, yTop - rr, x, yBot + rr, 'CORTE', 1),
+              dxfArc(x + m.w - rr, yBot + rr, rr, 270, 360, 'CORTE', 1),
+              dxfArc(x + m.w - rr, yTop - rr, rr, 0, 90, 'CORTE', 1),
+              dxfArc(x + rr, yTop - rr, rr, 90, 180, 'CORTE', 1),
+              dxfArc(x + rr, yBot + rr, rr, 180, 270, 'CORTE', 1)
+            );
+          }
+        }
+
+        const dxf = ['0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC','0','SECTION','2','ENTITIES',...entities,'0','ENDSEC','0','EOF'].join('\n');
+        downloadFile(dxf, `corte_etiquetas_${m.w}x${m.h}mm.dxf`, 'application/dxf;charset=utf-8');
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            studentName: els.studentName.value, qty: els.qty.value,
+            schoolName: els.schoolName.value, grade: els.grade.value, subject: els.subject.value,
+            preset: els.preset.value,
+            customWidth: els.customWidth.value, customHeight: els.customHeight.value,
+            theme: els.theme.value,
+            cornerRadius: els.cornerRadius.value, bleedMargin: els.bleedMargin.value,
+            iconOverride: els.iconOverride.value,
+            showRegMarks: els.showRegMarks.checked, showCutGuide: els.showCutGuide.checked,
+            showTextOnPhoto: els.showTextOnPhoto.checked
+          }));
+        } catch (_) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const s = JSON.parse(raw);
+          if (s.studentName !== undefined) els.studentName.value = s.studentName;
+          if (s.qty) els.qty.value = s.qty;
+          if (s.schoolName !== undefined) els.schoolName.value = s.schoolName;
+          if (s.grade !== undefined) els.grade.value = s.grade;
+          if (s.subject !== undefined) els.subject.value = s.subject;
+          if (s.preset) els.preset.value = s.preset;
+          if (s.customWidth !== undefined) els.customWidth.value = s.customWidth;
+          if (s.customHeight !== undefined) els.customHeight.value = s.customHeight;
+          if (s.theme) els.theme.value = s.theme;
+          if (s.cornerRadius !== undefined) els.cornerRadius.value = s.cornerRadius;
+          if (s.bleedMargin !== undefined) els.bleedMargin.value = s.bleedMargin;
+          if (s.iconOverride !== undefined) els.iconOverride.value = s.iconOverride;
+          if (typeof s.showRegMarks === 'boolean') els.showRegMarks.checked = s.showRegMarks;
+          if (typeof s.showCutGuide === 'boolean') els.showCutGuide.checked = s.showCutGuide;
+          if (typeof s.showTextOnPhoto === 'boolean') els.showTextOnPhoto.checked = s.showTextOnPhoto;
+        } catch (_) {}
+      }
+
+      function render() {
+        showError('');
+        syncCustomSizeVisibility();
+        const m = getLayoutMetrics();
+        const [accent, soft, defaultIcon] = (els.theme.value || '#2563eb|#eff6ff|📘').split('|');
+        const icon = (els.iconOverride.value || defaultIcon).trim();
+        const totalQty = Math.max(1, Math.min(500, Number(els.qty.value) || 1));
+        const totalPages = Math.max(1, Math.ceil(totalQty / m.perPage));
+        const hasPhoto = Boolean(photoDataUrl);
+        const showText = !hasPhoto || els.showTextOnPhoto.checked;
+
+        const name = els.studentName.value.trim() || 'Sem nome';
+        const meta = [els.schoolName.value.trim(), els.grade.value.trim()].filter(Boolean).join(' • ');
+        const subject = els.subject.value.trim();
+
+        const frag = document.createDocumentFragment();
+        for (let p = 0; p < totalPages; p++) {
+          const sheet = document.createElement('section');
+          sheet.className = `sheet${els.showCutGuide.checked ? ' cut-guide' : ''}`;
+          sheet.style.setProperty('--label-w', `${m.w}mm`);
+          sheet.style.setProperty('--label-h', `${m.h}mm`);
+          sheet.style.setProperty('--label-r', `${m.r}mm`);
+          sheet.style.setProperty('--bleed', `${m.bleed}mm`);
+          sheet.style.setProperty('--accent', accent);
+          sheet.style.setProperty('--accent-soft', soft);
+
+          if (els.showRegMarks.checked) sheet.insertAdjacentHTML('beforeend', createRegMarksSvgHtml());
+
+          const count = Math.min(totalQty - p * m.perPage, m.perPage);
+          const coords = getCenteredPositions(count, m);
+
+          for (const { x, y } of coords) {
+            const el = document.createElement('article');
+            el.className = `label-item${hasPhoto ? ' has-photo' : ''}`;
+            el.style.left = `${x}mm`;
+            el.style.top = `${y}mm`;
+
+            const artInner = hasPhoto
+              ? `<img class="label-bg-photo" src="${photoDataUrl}" alt="Arte da etiqueta" />`
+              : `<div class="label-fallback"><div class="label-badge">${escapeHtml(icon)}</div></div>`;
+            const textHtml = showText
+              ? `<div class="label-content-wrap"><div class="label-content"><div class="label-name">${escapeHtml(name)}</div>${meta ? `<div class="label-meta">${escapeHtml(meta)}</div>` : ''}${subject ? `<div class="label-sub">${escapeHtml(subject)}</div>` : ''}</div></div>`
+              : '';
+
+            el.innerHTML = `<div class="label-artwork">${artInner}</div>${textHtml}`;
+            sheet.appendChild(el);
+          }
+
+          sheet.insertAdjacentHTML('beforeend', `<div class="sheet-footer">Página ${p + 1}/${totalPages} • ${m.cols}×${m.rows} • Corte: ${m.w}×${m.h}mm (sangria +${m.bleed}mm)</div>`);
+          frag.appendChild(sheet);
+        }
+
+        els.pagesContainer.replaceChildren(frag);
+        els.statusBar.textContent = `${totalQty} etiqueta(s) • ${totalPages} folha(s) A4 • ${m.perPage}/folha (${m.cols}×${m.rows}) • Corte: ${m.w}×${m.h}mm (sangria +${m.bleed}mm)`;
+        saveState();
+      }
+
+      els.printBtn.addEventListener('click', () => window.print());
+      els.exportSvgBtn.addEventListener('click', exportSVG);
+      els.exportDxfBtn.addEventListener('click', exportDXF);
+
+      els.photoInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { photoDataUrl = String(reader.result || ''); render(); };
+        reader.readAsDataURL(file);
+      });
+
+      els.clearPhotoBtn.addEventListener('click', () => {
+        photoDataUrl = '';
+        els.photoInput.value = '';
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        render();
+      });
+
+      [
+        els.studentName, els.qty, els.schoolName, els.grade, els.subject,
+        els.preset, els.customWidth, els.customHeight, els.theme,
+        els.cornerRadius, els.bleedMargin, els.iconOverride,
+        els.showRegMarks, els.showCutGuide, els.showTextOnPhoto
+      ].forEach((el) => {
+        el.addEventListener('input', render);
+        el.addEventListener('change', render);
+      });
+
+      loadState();
+      render();
+    })();
+  </script>
+</body>
+</html>
